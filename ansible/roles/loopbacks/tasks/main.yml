@@ -1,0 +1,40 @@
+---
+- name: Validar datos antes de tocar el equipo
+  ansible.builtin.assert:
+    that:
+      - item.nombre is match('^Loopback[0-9]+$')
+      - item.ip | ansible.utils.ipv4
+      - (item.ip ~ '/' ~ item.mascara) | ansible.utils.ipv4
+    fail_msg: "Datos inválidos en {{ item.nombre | default('?') }}"
+    quiet: true
+  loop: "{{ loopbacks_deseadas }}"
+  loop_control: {label: "{{ item.nombre }}"}
+
+- name: Interfaces (descripción y estado) - modelo de recursos
+  cisco.ios.ios_interfaces:
+    config:
+      - name: "{{ item.nombre }}"
+        description: "{{ item.descripcion }}"
+        enabled: true
+    state: merged
+  loop: "{{ loopbacks_deseadas }}"
+  loop_control: {label: "{{ item.nombre }}"}
+  when: loopbacks_accion == 'aplicar'
+
+- name: Direccionamiento IPv4 - modelo de recursos
+  cisco.ios.ios_l3_interfaces:
+    config:
+      - name: "{{ item.nombre }}"
+        ipv4:
+          - address: "{{ item.ip }}/{{ (item.ip ~ '/' ~ item.mascara) | ansible.utils.ipaddr('prefix') }}"
+    state: merged
+  loop: "{{ loopbacks_deseadas }}"
+  loop_control: {label: "{{ item.nombre }}"}
+  when: loopbacks_accion == 'aplicar'
+
+- name: Eliminar loopbacks (reversión)
+  cisco.ios.ios_config:
+    lines: ["no interface {{ item.nombre }}"]
+  loop: "{{ loopbacks_deseadas }}"
+  loop_control: {label: "{{ item.nombre }}"}
+  when: loopbacks_accion == 'eliminar'

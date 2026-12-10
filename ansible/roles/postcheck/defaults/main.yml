@@ -1,0 +1,1 @@
+postcheck_archivo: "{{ reportes_dir }}/ansible_postcheck_{{ inventory_hostname }}.txt"

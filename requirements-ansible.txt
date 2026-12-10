@@ -1,0 +1,4 @@
+# Ansible y colecciones Cisco (imagen "ansible")
+ansible-core>=2.16,<2.19
+netaddr>=0.10
+paramiko>=3.4

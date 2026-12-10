@@ -1,0 +1,12 @@
+---
+# Respaldo de la configuración en ejecución antes de cambios (evidencia y reversión).
+- name: Respaldo de running-config
+  hosts: iosxe
+  gather_facts: false
+  tasks:
+    - name: Guardar running-config con fecha
+      cisco.ios.ios_config:
+        backup: true
+        backup_options:
+          dir_path: "{{ reportes_dir }}/respaldos"
+          filename: "{{ inventory_hostname }}_{{ lookup('pipe', 'date +%Y%m%d_%H%M%S') }}.cfg"
