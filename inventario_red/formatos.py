@@ -9,10 +9,11 @@ import csv
 import json
 import os
 import tempfile
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 (solo construye XML; el parseo usa defusedxml)
 from typing import Any, Callable, Dict, List
 
 import yaml
+from defusedxml import ElementTree as SafeET
 
 from .modelo import Dispositivo
 
@@ -66,7 +67,7 @@ def _leer_csv(ruta: str) -> List[Dict[str, Any]]:
 
 def _leer_xml(ruta: str) -> List[Dict[str, Any]]:
     try:
-        raiz = ET.parse(ruta).getroot()
+        raiz = SafeET.parse(ruta).getroot()
     except ET.ParseError as exc:
         raise ErrorFormato("{}: XML inválido ({})".format(ruta, exc))
     sede = raiz.get("sede")
