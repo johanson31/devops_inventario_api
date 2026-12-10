@@ -1,0 +1,46 @@
+# Orquestación local en la VM DEVASC.
+#   docker-compose up -d jenkins                 -> Jenkins en http://localhost:8080
+#   docker-compose run --rm netdevops estado     -> consulta el equipo
+#   docker-compose run --rm ansible playbooks/loopbacks.yml
+# Las credenciales vienen de .env (chmod 600); nada se escribe en la imagen.
+version: "3.7"
+
+services:
+  netdevops:
+    build: {context: ., target: runtime}
+    image: netdevops:latest
+    env_file: .env
+    environment:
+      NETDEVOPS_REPORTES: /app/reportes
+    volumes:
+      - ./reportes:/app/reportes
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  ansible:
+    build: {context: ., target: ansible}
+    image: netdevops-ansible:latest
+    env_file: .env
+    environment:
+      NETDEVOPS_REPORTES: /app/reportes
+    volumes:
+      - ./reportes:/app/reportes
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  jenkins:
+    build: ./jenkins
+    image: netdevops-jenkins:latest
+    container_name: netdevops-jenkins
+    ports: ["8080:8080"]
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add: ["${DOCKER_GID:-998}"]   # gid del grupo docker de la VM: getent group docker
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
