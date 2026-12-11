@@ -4,7 +4,7 @@
   validar-estado                        valida estado_deseado.yaml (sin red; útil en CI)
   aplicar --metodo restconf|netconf     pre-check, cambio, post-check, reporte, Webex
   eliminar --metodo restconf|netconf    revierte las loopbacks del método
-  verificar --metodo ansible            post-check de lo aplicado por el playbook
+  verificar --metodo ansible [--accion aplicar|eliminar]  auditoría sin cambios (post-check del playbook)
   webex-prueba                          valida el token y envía un mensaje de prueba
   notificar --mensaje TEXTO [--adjunto RUTA]  envía un aviso a Webex (usado por el pipeline)
 
@@ -61,9 +61,10 @@ def cmd_validar_estado(_args) -> int:
     return OK
 
 
-def cmd_cambio(args, accion: str) -> int:
+def cmd_cambio(args, accion: str, solo_verificar: bool = False) -> int:
     loopbacks = cargar_estado()[args.metodo]
-    resultado = auditoria.ejecutar(dispositivo_desde_entorno(), args.metodo, loopbacks, accion)
+    resultado = auditoria.ejecutar(dispositivo_desde_entorno(), args.metodo, loopbacks, accion,
+                                   solo_verificar=solo_verificar)
     rutas = reportes.guardar(resultado)
     print(reportes.resumen_markdown(resultado))
     print(f"\nReportes: {', '.join(rutas.values())}")
@@ -109,8 +110,10 @@ def construir_parser() -> argparse.ArgumentParser:
         s.set_defaults(func=lambda a, acc=accion: cmd_cambio(a, acc))
     s = sub.add_parser("verificar")
     s.add_argument("--metodo", choices=["ansible", "restconf", "netconf"], default="ansible")
+    s.add_argument("--accion", choices=["aplicar", "eliminar"], default="aplicar",
+                   help="estado esperado: loopbacks presentes (aplicar) o ausentes (eliminar)")
     s.add_argument("--sin-webex", action="store_true")
-    s.set_defaults(func=lambda a: cmd_cambio(a, "verificar"))
+    s.set_defaults(func=lambda a: cmd_cambio(a, a.accion, solo_verificar=True))
     sub.add_parser("webex-prueba").set_defaults(func=cmd_webex_prueba)
     s = sub.add_parser("notificar")
     s.add_argument("--mensaje", required=True)

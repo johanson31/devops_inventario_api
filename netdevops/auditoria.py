@@ -96,9 +96,13 @@ def fuera_de_plan(diff: Dict[str, List], loopbacks: List[Loopback]) -> List[str]
     return sorted(tocadas - planificadas)
 
 
-def ejecutar(disp: Dispositivo, metodo: str, loopbacks: List[Loopback], accion: str = "aplicar") -> Dict:
+def ejecutar(disp: Dispositivo, metodo: str, loopbacks: List[Loopback], accion: str = "aplicar",
+             solo_verificar: bool = False) -> Dict:
+    """Pre-check -> cambio -> post-check. Con solo_verificar (o método ansible, que aplica el
+    playbook) no se toca el equipo: solo se audita que el estado sea el de `accion`."""
     lector = "netconf" if metodo == "netconf" else "restconf"
-    resultado = {"metodo": metodo, "accion": accion, "dispositivo": disp.host,
+    etiqueta = f"verificar-{accion}" if solo_verificar else accion
+    resultado = {"metodo": metodo, "accion": etiqueta, "dispositivo": disp.host,
                  "planificado": [lb.a_dict() for lb in loopbacks], "cambios": [], "errores": []}
     inicio = time.monotonic()
 
@@ -106,7 +110,7 @@ def ejecutar(disp: Dispositivo, metodo: str, loopbacks: List[Loopback], accion: 
     log.info("Pre-check: %d interfaces en %s", len(resultado["pre"]["interfaces"]),
              resultado["pre"]["hostname"])
 
-    if metodo in ("restconf", "netconf"):
+    if metodo in ("restconf", "netconf") and not solo_verificar:
         _aplicar(disp, metodo, loopbacks, accion, resultado)
 
     resultado["post"] = tomar_estado(disp, lector)

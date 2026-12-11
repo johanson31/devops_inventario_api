@@ -127,9 +127,8 @@ pipeline {
                         if [ "${METODO}" = "ansible" ]; then
                             scripts/ejecutar_contenedor.sh ${IMAGEN}-ansible:${TAG} \
                                 playbooks/loopbacks.yml -e loopbacks_accion=${ACCION}
-                            if [ "${ACCION}" = "aplicar" ]; then
-                                scripts/ejecutar_contenedor.sh ${IMAGEN}:${TAG} verificar --metodo ansible
-                            fi
+                            # Auditoría independiente del playbook (RESTCONF), también para la reversión
+                            scripts/ejecutar_contenedor.sh ${IMAGEN}:${TAG} verificar --metodo ansible --accion ${ACCION}
                         else
                             scripts/ejecutar_contenedor.sh ${IMAGEN}:${TAG} ${ACCION} --metodo ${METODO}
                         fi

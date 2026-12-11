@@ -247,3 +247,14 @@ def test_verificar_detecta_diferencias():
     v = auditoria.verificar(post, [LB], "aplicar")
     assert not v[0]["ok"] and "ip actual=10.31.1.9" in v[0]["detalle"]
     assert auditoria.verificar({}, [LB], "eliminar")[0]["ok"]
+
+
+def test_solo_verificar_no_toca_el_equipo(monkeypatch):
+    monkeypatch.setattr(auditoria, "tomar_estado", lambda d, lector: _foto({}))
+
+    def prohibido(*_a, **_k):
+        raise AssertionError("verificar no debe enviar cambios")
+    monkeypatch.setattr(auditoria.ClienteRestconf, "aplicar_loopback", prohibido)
+    monkeypatch.setattr(auditoria.ClienteRestconf, "eliminar_loopback", prohibido)
+    resultado = auditoria.ejecutar(DISP, "restconf", [LB], "eliminar", solo_verificar=True)
+    assert resultado["exito"] and resultado["accion"] == "verificar-eliminar"
