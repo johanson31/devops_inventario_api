@@ -71,8 +71,16 @@ pipeline {
                     steps { sh '.venv/bin/pip-audit -r requirements.txt --strict' }
                 }
                 stage('Dependencias (safety)') {
-                    // Base pública de PyUp (no requiere cuenta); pip-audit usa la base OSV/PyPI
-                    steps { sh '.venv/bin/safety check -r requirements.txt --full-report' }
+                    // Base pública de PyUp (no requiere cuenta); pip-audit usa la base OSV/PyPI.
+                    // venv propio: las dependencias de la app (httpx2 de virl2_client) no deben
+                    // mezclarse con las de la herramienta de seguridad.
+                    steps {
+                        sh '''
+                            python3 -m venv .venv-safety
+                            .venv-safety/bin/pip install -q "safety>=3,<4"
+                            .venv-safety/bin/safety check -r requirements.txt --full-report
+                        '''
+                    }
                 }
                 stage('Estado deseado y topología CML') {
                     steps {

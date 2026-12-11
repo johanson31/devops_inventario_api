@@ -8,7 +8,7 @@ URL=http://localhost:8080; JOB=netdevops-pipeline
 METODO="${1:-restconf}"; ACCION="${2:-aplicar}"
 NETRC=$(mktemp); COOKIES=$(mktemp); trap 'rm -f "$NETRC" "$COOKIES"' EXIT
 printf 'machine localhost login admin password %s\n' "$(cat jenkins/secrets/jenkins_admin_password)" > "$NETRC"
-C=(curl -sf --netrc-file "$NETRC" -b "$COOKIES" -c "$COOKIES")
+C=(curl -sfg --netrc-file "$NETRC" -b "$COOKIES" -c "$COOKIES")
 CRUMB=$("${C[@]}" "$URL/crumbIssuer/api/json" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["crumbRequestField"]+":"+d["crumb"])')
 SIGUIENTE=$("${C[@]}" "$URL/job/$JOB/api/json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["nextBuildNumber"])')
 if "${C[@]}" "$URL/job/$JOB/api/json?tree=property[parameterDefinitions[name]]" | grep -q METODO; then

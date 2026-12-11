@@ -6,4 +6,3 @@ flake8>=6
 pylint>=3,<4
 bandit>=1.7
 pip-audit>=2.6
-safety>=3,<4
