@@ -59,6 +59,10 @@ RUN groupadd --system --gid 10001 netdevops \
  && mkdir -p /app/reportes \
  && chown netdevops:netdevops /app/reportes
 COPY --from=builder /opt/venv /opt/venv
+# La imagen final no instala paquetes: se quita pip (su copia interna de setuptools 70.3.0
+# tiene CVE-2025-47273) del sistema y del venv. Menos superficie de ataque.
+RUN python -m pip uninstall -y pip \
+ && /opt/venv/bin/python -m pip uninstall -y pip
 WORKDIR /app
 # Código de solo lectura para el usuario de la app (propietario root, permisos 755/644)
 COPY netdevops/ ./netdevops/

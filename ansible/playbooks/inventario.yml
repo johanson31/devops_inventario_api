@@ -1,0 +1,67 @@
+---
+# Inventario y mantenimiento de los equipos IOS-XE: ficha de hardware/software y revisión
+# de cumplimiento de la configuración. Genera reportes/inventario_<equipo>.json e inventario.csv.
+- name: Inventario y cumplimiento de configuración
+  hosts: iosxe
+  gather_facts: false
+  vars:
+    controles:
+      - {nombre: "SSH versión 2", patron: "ip ssh version 2"}
+      - {nombre: "Cifrado de contraseñas", patron: "service password-encryption"}
+      - {nombre: "Servidor NTP", patron: "ntp server"}
+      - {nombre: "Logging remoto", patron: "logging host"}
+      - {nombre: "RESTCONF habilitado", patron: "restconf"}
+      - {nombre: "NETCONF habilitado", patron: "netconf-yang"}
+  tasks:
+    - name: Recolectar hechos de hardware, software e interfaces
+      cisco.ios.ios_facts:
+        gather_subset: [hardware, interfaces]
+
+    - name: Leer la configuración en ejecución
+      cisco.ios.ios_command:
+        commands: ["show running-config"]
+      register: running
+
+    - name: Evaluar los controles de cumplimiento
+      ansible.builtin.set_fact:
+        cumplimiento: "{{ (cumplimiento | default([])) + [{'control': item.nombre, 'cumple': (item.patron in running.stdout[0])}] }}"
+      loop: "{{ controles }}"
+      loop_control: {label: "{{ item.nombre }}"}
+
+    - name: Armar la ficha de inventario
+      ansible.builtin.set_fact:
+        ficha:
+          equipo: "{{ inventory_hostname }}"
+          hostname: "{{ ansible_net_hostname }}"
+          modelo: "{{ ansible_net_model | default('-') }}"
+          serie: "{{ ansible_net_serialnum | default('-') }}"
+          version: "{{ ansible_net_version }}"
+          imagen: "{{ ansible_net_image | default('-') }}"
+          memoria_libre_mb: "{{ ansible_net_memfree_mb | default('-') }}"
+          interfaces: "{{ ansible_net_interfaces | length }}"
+          interfaces_activas: "{{ ansible_net_interfaces | dict2items | selectattr('value.operstatus', 'equalto', 'up') | list | length }}"
+          cumplimiento: "{{ cumplimiento }}"
+
+    - name: Resumen del inventario y del cumplimiento
+      ansible.builtin.debug:
+        msg:
+          - "{{ ficha.hostname }} | {{ ficha.modelo }} | serie {{ ficha.serie }} | IOS-XE {{ ficha.version }}"
+          - "Interfaces: {{ ficha.interfaces }} ({{ ficha.interfaces_activas }} activas) | memoria libre {{ ficha.memoria_libre_mb }} MB"
+          - "Cumplimiento: {{ cumplimiento | selectattr('cumple') | list | length }} de {{ cumplimiento | length }} controles"
+          - "{{ cumplimiento | map(attribute='control') | zip(cumplimiento | map(attribute='cumple') | map('ternary', 'CUMPLE', 'NO CUMPLE')) | map('join', ': ') | list }}"
+
+    - name: Guardar la ficha en JSON
+      ansible.builtin.copy:
+        content: "{{ ficha | to_nice_json }}\n"
+        dest: "{{ reportes_dir }}/inventario_{{ inventory_hostname }}.json"
+        mode: "0640"
+      delegate_to: localhost
+
+    - name: Guardar el inventario en CSV
+      ansible.builtin.copy:
+        content: |
+          equipo,hostname,modelo,serie,version,interfaces,interfaces_activas,controles_cumplidos
+          {{ ficha.equipo }},{{ ficha.hostname }},{{ ficha.modelo }},{{ ficha.serie }},{{ ficha.version }},{{ ficha.interfaces }},{{ ficha.interfaces_activas }},{{ cumplimiento | selectattr('cumple') | list | length }}/{{ cumplimiento | length }}
+        dest: "{{ reportes_dir }}/inventario.csv"
+        mode: "0640"
+      delegate_to: localhost

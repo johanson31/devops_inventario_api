@@ -124,6 +124,8 @@ pipeline {
             steps {
                 sh 'docker run --rm ${IMAGEN}-ansible:${TAG} --syntax-check playbooks/loopbacks.yml'
                 sh 'docker run --rm ${IMAGEN}-ansible:${TAG} --syntax-check playbooks/cml_loopbacks.yml'
+                sh 'docker run --rm ${IMAGEN}-ansible:${TAG} --syntax-check playbooks/inventario.yml'
+                sh 'docker run --rm ${IMAGEN}-ansible:${TAG} --syntax-check playbooks/respaldo.yml'
             }
         }
 
