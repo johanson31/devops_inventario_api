@@ -34,12 +34,21 @@ services:
     build: ./jenkins
     image: netdevops-jenkins:latest
     container_name: netdevops-jenkins
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]      # solo accesible desde la propia VM
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
     group_add: ["${DOCKER_GID:-998}"]   # gid del grupo docker de la VM: getent group docker
+    # Secretos para JCasC (montados en /run/secrets, no como variables de entorno:
+    # así no se filtran al entorno de los builds). Los genera scripts/jenkins_secretos.sh.
+    secrets: [jenkins_admin_password, iosxe_user, iosxe_password, webex_token]
     restart: unless-stopped
+
+secrets:
+  jenkins_admin_password: {file: ./jenkins/secrets/jenkins_admin_password}
+  iosxe_user: {file: ./jenkins/secrets/iosxe_user}
+  iosxe_password: {file: ./jenkins/secrets/iosxe_password}
+  webex_token: {file: ./jenkins/secrets/webex_token}
 
 volumes:
   jenkins_home:
