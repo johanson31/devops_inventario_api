@@ -15,6 +15,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
+# Parches de seguridad de Debian sobre la imagen base (Trivy bloquea HIGH/CRITICAL con
+# corrección disponible, p. ej. util-linux CVE-2026-53613)
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 
 # ---------------------------------------------------------------- builder
 FROM base AS builder
