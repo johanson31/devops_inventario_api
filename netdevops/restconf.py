@@ -57,9 +57,9 @@ def validar_payload(payload: Dict[str, Any]) -> None:
         raise ErrorRestconf("Payload inválido: falta 'ietf-interfaces:interface'")
     for clave, tipo in ESQUEMA_INTERFAZ.items():
         if clave not in interfaz:
-            errores.append("falta '{}'".format(clave))
+            errores.append(f"falta '{clave}'")
         elif not isinstance(interfaz[clave], tipo):
-            errores.append("'{}' debe ser {}".format(clave, tipo.__name__))
+            errores.append(f"'{clave}' debe ser {tipo.__name__}")
     direcciones = interfaz.get("ietf-ip:ipv4", {}).get("address", [])
     if not direcciones or not all({"ip", "netmask"} <= set(d) for d in direcciones):
         errores.append("ipv4.address debe tener ip y netmask")
@@ -70,7 +70,7 @@ def validar_payload(payload: Dict[str, Any]) -> None:
 class ClienteRestconf:
     def __init__(self, dispositivo: Dispositivo, sesion: Optional[requests.Session] = None):
         self.disp = dispositivo
-        self.base = "https://{}:{}/restconf".format(dispositivo.host, dispositivo.puerto_restconf)
+        self.base = f"https://{dispositivo.host}:{dispositivo.puerto_restconf}/restconf"
         self.sesion = sesion or self._crear_sesion()
 
     def _crear_sesion(self) -> requests.Session:
@@ -81,7 +81,8 @@ class ClienteRestconf:
                            respect_retry_after_header=True, raise_on_status=False)
         sesion.mount("https://", HTTPAdapter(max_retries=reintentos))
         if not self.disp.verify:
-            requests.packages.urllib3.disable_warnings()  # el aviso se registra una vez en el log
+            # El aviso de urllib3 se reemplaza por un único warning en el log
+            requests.packages.urllib3.disable_warnings()  # pylint: disable=no-member
             log.warning("Verificación TLS desactivada para %s (certificado autofirmado del sandbox)",
                         self.disp.host)
         return sesion
@@ -93,15 +94,15 @@ class ClienteRestconf:
             r = self.sesion.request(metodo, url, timeout=self.disp.timeout,
                                     verify=self.disp.verify, **kwargs)
         except requests.exceptions.SSLError as exc:
-            raise ErrorRestconf("Fallo TLS con {}: configure IOSXE_CA_BUNDLE o IOSXE_VERIFY_TLS".format(
-                self.disp.host), detalle=str(exc)[:200])
-        except requests.exceptions.Timeout:
-            raise ErrorRestconf("Tiempo agotado con {} (¿sandbox caído o puerto bloqueado?)".format(url))
+            raise ErrorRestconf(f"Fallo TLS con {self.disp.host}: configure IOSXE_CA_BUNDLE o IOSXE_VERIFY_TLS",
+                                detalle=str(exc)[:200]) from exc
+        except requests.exceptions.Timeout as exc:
+            raise ErrorRestconf(f"Tiempo agotado con {url} (¿sandbox caído o puerto bloqueado?)") from exc
         except requests.exceptions.ConnectionError as exc:
-            raise ErrorRestconf("No se pudo conectar con {}".format(url), detalle=str(exc)[:200])
+            raise ErrorRestconf(f"No se pudo conectar con {url}", detalle=str(exc)[:200]) from exc
         log.info("RESTCONF %s %s -> %s", metodo, ruta, r.status_code)
         if r.status_code >= 400:
-            raise ErrorRestconf("{} {} -> HTTP {}".format(metodo, ruta, r.status_code),
+            raise ErrorRestconf(f"{metodo} {ruta} -> HTTP {r.status_code}",
                                 r.status_code, self._mensaje_yang(r))
         return r
 
@@ -116,7 +117,7 @@ class ClienteRestconf:
 
     @staticmethod
     def _ruta_interfaz(nombre: str) -> str:
-        return "{}/interface={}".format(RUTA_INTERFACES, quote(nombre, safe=""))
+        return f"{RUTA_INTERFACES}/interface={quote(nombre, safe='')}"
 
     # ------------------------------------------------------------ consultas
     def hostname(self) -> str:

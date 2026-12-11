@@ -36,7 +36,7 @@ class Loopback:
 
     @property
     def prefijo(self) -> int:
-        return ipaddress.IPv4Network("0.0.0.0/{}".format(self.mascara)).prefixlen
+        return ipaddress.IPv4Network(f"0.0.0.0/{self.mascara}").prefixlen
 
     def a_dict(self) -> Dict[str, str]:
         return asdict(self)
@@ -46,26 +46,25 @@ def validar(datos: Dict) -> List[str]:
     errores = []
     nombre = str(datos.get("nombre", ""))
     if not PATRON_LOOPBACK.match(nombre):
-        errores.append("{}: el nombre debe ser LoopbackN".format(nombre or "<vacío>"))
+        errores.append(f"{nombre or '<vacío>'}: el nombre debe ser LoopbackN")
     try:
         ip = ipaddress.IPv4Address(str(datos.get("ip", "")))
         if ip.is_multicast or ip.is_unspecified or ip.is_loopback:
-            errores.append("{}: IP {} no utilizable".format(nombre, ip))
+            errores.append(f"{nombre}: IP {ip} no utilizable")
     except ValueError:
-        errores.append("{}: IP inválida '{}'".format(nombre, datos.get("ip")))
+        errores.append(f"{nombre}: IP inválida '{datos.get('ip')}'")
     try:
-        ipaddress.IPv4Network("0.0.0.0/{}".format(datos.get("mascara", "")))
+        ipaddress.IPv4Network(f"0.0.0.0/{datos.get('mascara', '')}")
     except ValueError:
-        errores.append("{}: máscara inválida '{}'".format(nombre, datos.get("mascara")))
+        errores.append(f"{nombre}: máscara inválida '{datos.get('mascara')}'")
     descripcion = str(datos.get("descripcion", ""))
     if len(descripcion) > 200:
-        errores.append("{}: descripción mayor a 200 caracteres".format(nombre))
+        errores.append(f"{nombre}: descripción mayor a 200 caracteres")
     # IOS-XE: "|" y "?" son especiales en la CLI y, tras un cambio por CLI (Ansible),
     # la resincronización CLI -> YANG descarta la descripción (verificado en el Cat8kv).
     prohibidos = sorted(set(descripcion) & set("|?"))
     if prohibidos:
-        errores.append("{}: descripción con caracteres no compatibles con la CLI: {}".format(
-            nombre, " ".join(prohibidos)))
+        errores.append(f"{nombre}: descripción con caracteres no compatibles con la CLI: {' '.join(prohibidos)}")
     return errores
 
 
@@ -79,7 +78,7 @@ def cargar_estado(ruta: str = ESTADO_DESEADO) -> Dict[str, List[Loopback]]:
         for item in (crudo.get("loopbacks", {}) or {}).get(metodo, []) or []:
             problemas = validar(item)
             if not problemas and item["nombre"] in vistos:
-                problemas = ["{}: definido más de una vez".format(item["nombre"])]
+                problemas = [f"{item['nombre']}: definido más de una vez"]
             if problemas:
                 errores.extend(problemas)
                 continue

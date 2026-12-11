@@ -1,0 +1,17 @@
+# pylint para el paquete netdevops (Jenkins: etapa "Calidad y seguridad")
+[MAIN]
+fail-under=9.0
+ignore=legacy
+
+[FORMAT]
+max-line-length=120
+
+[MESSAGES CONTROL]
+# Docstrings de módulo/clase/función: el proyecto documenta en README e informe.
+# broad-exception-caught: se usa a propósito en los límites (ncclient y Webex
+# lanzan tipos heterogéneos y un fallo de notificación no debe tumbar el cambio).
+disable=missing-module-docstring,missing-class-docstring,missing-function-docstring,
+        broad-exception-caught
+
+[DESIGN]
+max-attributes=9

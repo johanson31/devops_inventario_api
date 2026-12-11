@@ -33,13 +33,13 @@ class ErrorWebex(Exception):
 
 
 def _politica_reintentos() -> Retry:
-    parametros = dict(total=4, backoff_factor=1, status_forcelist=(429,),
-                      respect_retry_after_header=True, raise_on_status=False)
+    parametros = {"total": 4, "backoff_factor": 1, "status_forcelist": (429,),
+                  "respect_retry_after_header": True, "raise_on_status": False}
     metodos = frozenset({"GET", "POST"})  # 429 significa que no se procesó: reintentar es seguro
     try:
         return Retry(allowed_methods=metodos, **parametros)
     except TypeError:  # urllib3 < 1.26 (VM DEVASC)
-        return Retry(method_whitelist=metodos, **parametros)
+        return Retry(method_whitelist=metodos, **parametros)  # pylint: disable=unexpected-keyword-arg
 
 
 class ClienteWebex:
@@ -55,7 +55,7 @@ class ClienteWebex:
         try:
             r = self.sesion.request(metodo, API + ruta, timeout=self.timeout, **kwargs)
         except requests.RequestException as exc:
-            raise ErrorWebex("Sin conexión con Webex: {}".format(type(exc).__name__))
+            raise ErrorWebex(f"Sin conexión con Webex: {type(exc).__name__}") from exc
         log.info("Webex %s %s -> %s (trackingId=%s)", metodo, ruta, r.status_code,
                  r.headers.get("trackingid", "-"))
         if r.status_code == 401:
@@ -63,7 +63,7 @@ class ClienteWebex:
         if r.status_code == 404:
             raise ErrorWebex("Espacio no encontrado o el bot no es miembro", 404)
         if r.status_code >= 400:
-            raise ErrorWebex("Webex respondió HTTP {}: {}".format(r.status_code, r.text[:200]), r.status_code)
+            raise ErrorWebex(f"Webex respondió HTTP {r.status_code}: {r.text[:200]}", r.status_code)
         return r.json() if r.content else {}
 
     def identidad(self) -> Dict:
@@ -77,7 +77,7 @@ class ClienteWebex:
             if sala.get("title") == self.cfg.room_titulo:
                 self._room_id = sala["id"]
                 return self._room_id
-        raise ErrorWebex("El bot no está en un espacio llamado '{}'".format(self.cfg.room_titulo), 404)
+        raise ErrorWebex(f"El bot no está en un espacio llamado '{self.cfg.room_titulo}'", 404)
 
     def enviar(self, markdown: str) -> str:
         if len(markdown.encode("utf-8")) > LIMITE_MARKDOWN:

@@ -83,8 +83,8 @@ def verificar(post: Estado, loopbacks: List[Loopback], accion: str) -> List[Dict
             esperado = {"ip": lb.ip, "netmask": lb.mascara, "description": lb.descripcion}
             difiere = {k: (actual.get(k), v) for k, v in esperado.items() if actual.get(k) != v}
             ok = not difiere
-            detalle = "coincide" if ok else "difiere: {}".format(
-                ", ".join("{} actual={} esperado={}".format(k, a, e) for k, (a, e) in difiere.items()))
+            detalle = "coincide" if ok else "difiere: " + ", ".join(
+                f"{k} actual={a} esperado={e}" for k, (a, e) in difiere.items())
         verificaciones.append({"interfaz": lb.nombre, "ok": ok, "detalle": detalle})
     return verificaciones
 
@@ -127,11 +127,11 @@ def _aplicar(disp, metodo, loopbacks, accion, resultado) -> None:
                 if accion == "eliminar":
                     detalle = "eliminada" if rc.eliminar_loopback(lb.nombre) else "no existía"
                 else:
-                    detalle = "HTTP {}".format(rc.aplicar_loopback(lb))
+                    detalle = f"HTTP {rc.aplicar_loopback(lb)}"
                 resultado["cambios"].append({"interfaz": lb.nombre, "ok": True, "detalle": detalle})
             except Exception as exc:  # se registra y se sigue con las demás
                 resultado["cambios"].append({"interfaz": lb.nombre, "ok": False, "detalle": str(exc)})
-                resultado["errores"].append("{}: {}".format(lb.nombre, exc))
+                resultado["errores"].append(f"{lb.nombre}: {exc}")
     else:
         with ClienteNetconf(disp) as nc:
             for lb in loopbacks:
@@ -141,7 +141,7 @@ def _aplicar(disp, metodo, loopbacks, accion, resultado) -> None:
                     else:
                         datastore = nc.aplicar_loopback(lb)
                     resultado["cambios"].append({"interfaz": lb.nombre, "ok": True,
-                                                 "detalle": "edit-config en {} con lock".format(datastore)})
+                                                 "detalle": f"edit-config en {datastore} con lock"})
                 except Exception as exc:
                     resultado["cambios"].append({"interfaz": lb.nombre, "ok": False, "detalle": str(exc)})
-                    resultado["errores"].append("{}: {}".format(lb.nombre, exc))
+                    resultado["errores"].append(f"{lb.nombre}: {exc}")

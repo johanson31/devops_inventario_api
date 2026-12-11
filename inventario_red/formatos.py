@@ -9,7 +9,7 @@ import csv
 import json
 import os
 import tempfile
-import xml.etree.ElementTree as ET  # nosec B405 (solo construye XML; el parseo usa defusedxml)
+import xml.etree.ElementTree as ET  # solo construye XML; el parseo usa defusedxml  # nosec B405
 from typing import Any, Callable, Dict, List
 
 import yaml

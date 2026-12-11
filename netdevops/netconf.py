@@ -9,7 +9,7 @@
   commit; ante un error se descartan los cambios (discard-changes).
 """
 import logging
-import xml.etree.ElementTree as ET  # nosec B405 (solo construye XML; el parseo usa defusedxml)
+import xml.etree.ElementTree as ET  # solo construye XML; el parseo usa defusedxml  # nosec B405
 from contextlib import contextmanager
 from typing import Dict, Iterator, List, Optional
 
@@ -26,8 +26,8 @@ NS_IP = "urn:ietf:params:xml:ns:yang:ietf-ip"
 NS_IANA = "urn:ietf:params:xml:ns:yang:iana-if-type"
 NS_NATIVE = "http://cisco.com/ns/yang/Cisco-IOS-XE-native"
 
-FILTRO_INTERFACES = '<interfaces xmlns="{}"/>'.format(NS_IF)
-FILTRO_HOSTNAME = '<native xmlns="{}"><hostname/><version/></native>'.format(NS_NATIVE)
+FILTRO_INTERFACES = f'<interfaces xmlns="{NS_IF}"/>'
+FILTRO_HOSTNAME = f'<native xmlns="{NS_NATIVE}"><hostname/><version/></native>'
 
 
 class ErrorNetconf(Exception):
@@ -92,7 +92,7 @@ class ClienteNetconf:
     def __enter__(self) -> "ClienteNetconf":
         conectar = self._conectar
         if conectar is None:
-            from ncclient import manager
+            from ncclient import manager  # carga diferida  # pylint: disable=import-outside-toplevel
             conectar = manager.connect
         try:
             self.m = conectar(host=self.disp.host, port=self.disp.puerto_netconf,
@@ -100,8 +100,8 @@ class ClienteNetconf:
                               hostkey_verify=False, look_for_keys=False, allow_agent=False,
                               device_params={"name": "iosxe"}, timeout=self.disp.timeout)
         except Exception as exc:  # ncclient lanza varios tipos (SSH, auth, timeout)
-            raise ErrorNetconf("No se pudo abrir la sesión NETCONF con {}:{} ({})".format(
-                self.disp.host, self.disp.puerto_netconf, type(exc).__name__))
+            raise ErrorNetconf(f"No se pudo abrir la sesión NETCONF con {self.disp.host}:"
+                               f"{self.disp.puerto_netconf} ({type(exc).__name__})") from exc
         log.info("Sesión NETCONF %s abierta", getattr(self.m, "session_id", "?"))
         return self
 
@@ -155,7 +155,7 @@ class ClienteNetconf:
                 if datastore == "candidate":
                     self.m.discard_changes()
                     log.warning("Cambios descartados en candidate por error")
-                raise ErrorNetconf("edit-config rechazado: {}".format(exc))
+                raise ErrorNetconf(f"edit-config rechazado: {exc}") from exc
         return datastore
 
     def aplicar_loopback(self, lb: Loopback) -> str:

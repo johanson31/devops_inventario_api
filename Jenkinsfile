@@ -3,8 +3,9 @@
 //   1. Checkout            5. Construcción de imágenes (multi-stage)
 //   2. Entorno Python      6. Escaneo de vulnerabilidades (Trivy)
 //   3. Calidad y seguridad 7. Validación de playbooks Ansible
-//      (flake8, bandit,    8. Despliegue: cambio verificado en el IOS-XE
-//       pip-audit)            + reporte + notificación Webex
+//      (flake8, pylint,    8. Despliegue: cambio verificado en el IOS-XE
+//       bandit, safety,       + reporte + notificación Webex
+//       pip-audit)
 //   4. Pruebas (pytest)
 // Secretos: solo Jenkins Credentials (iosxe-sandbox, webex-bot-token); se
 // inyectan como variables de entorno y se pasan al contenedor con `-e VAR`.
@@ -58,11 +59,19 @@ pipeline {
                 stage('Lint (flake8)') {
                     steps { sh '.venv/bin/flake8 netdevops inventario_red main.py api_simulada tests' }
                 }
+                stage('Lint (pylint)') {
+                    // Umbral en .pylintrc (fail-under=9.0); hoy el paquete obtiene 10/10
+                    steps { sh '.venv/bin/pylint netdevops' }
+                }
                 stage('SAST (bandit)') {
                     steps { sh '.venv/bin/bandit -r netdevops inventario_red api_simulada main.py -ll' }
                 }
                 stage('Dependencias (pip-audit)') {
                     steps { sh '.venv/bin/pip-audit -r requirements.txt --strict' }
+                }
+                stage('Dependencias (safety)') {
+                    // Base pública de PyUp (no requiere cuenta); pip-audit usa la base OSV/PyPI
+                    steps { sh '.venv/bin/safety check -r requirements.txt --full-report' }
                 }
                 stage('Estado deseado') {
                     steps { sh '.venv/bin/python -m netdevops validar-estado' }

@@ -36,26 +36,27 @@ def _notificar(texto: str, adjunto: str = "") -> None:
             cliente.enviar_archivo(adjunto, texto)
         else:
             cliente.enviar(texto)
-        print("Notificación enviada a Webex ({})".format(cfg.room_titulo))
+        print(f"Notificación enviada a Webex ({cfg.room_titulo})")
     except ErrorWebex as exc:  # una falla de Webex no invalida el cambio de red
         log.error("No se pudo notificar a Webex: %s", exc)
 
 
 def cmd_estado(args) -> int:
     foto = auditoria.tomar_estado(dispositivo_desde_entorno(), args.lector)
-    print("Equipo: {}  IOS-XE {}  (leído por {} en {} s)".format(
-        foto["hostname"], foto["version"], foto["lector"].upper(), foto["duracion_s"]))
-    print("{:<26} {:<16} {:<16} {:<8} {}".format("INTERFAZ", "IP", "MÁSCARA", "ESTADO", "DESCRIPCIÓN"))
+    print(f"Equipo: {foto['hostname']}  IOS-XE {foto['version']}  "
+          f"(leído por {foto['lector'].upper()} en {foto['duracion_s']} s)")
+    print(f"{'INTERFAZ':<26} {'IP':<16} {'MÁSCARA':<16} {'ESTADO':<8} DESCRIPCIÓN")
     for nombre, i in sorted(foto["interfaces"].items()):
-        print("{:<26} {:<16} {:<16} {:<8} {}".format(
-            nombre, i["ip"] or "-", i["netmask"] or "-", i["oper"] or "-", i["description"][:40]))
+        print(f"{nombre:<26} {i['ip'] or '-':<16} {i['netmask'] or '-':<16} "
+              f"{i['oper'] or '-':<8} {i['description'][:40]}")
     return OK
 
 
-def cmd_validar_estado(args) -> int:
+def cmd_validar_estado(_args) -> int:
     estado = cargar_estado()
     for metodo, lista in estado.items():
-        print("{:<9} {}".format(metodo, ", ".join("{} {}/{}".format(lb.nombre, lb.ip, lb.prefijo) for lb in lista)))
+        loopbacks = ", ".join(f"{lb.nombre} {lb.ip}/{lb.prefijo}" for lb in lista)
+        print(f"{metodo:<9} {loopbacks}")
     print("estado_deseado.yaml válido")
     return OK
 
@@ -65,21 +66,21 @@ def cmd_cambio(args, accion: str) -> int:
     resultado = auditoria.ejecutar(dispositivo_desde_entorno(), args.metodo, loopbacks, accion)
     rutas = reportes.guardar(resultado)
     print(reportes.resumen_markdown(resultado))
-    print("\nReportes: {}".format(", ".join(rutas.values())))
+    print(f"\nReportes: {', '.join(rutas.values())}")
     if not args.sin_webex:
         _notificar(reportes.resumen_markdown(resultado), rutas["html"])
     return OK if resultado["exito"] else FALLA
 
 
-def cmd_webex_prueba(args) -> int:
+def cmd_webex_prueba(_args) -> int:
     cfg = webex_desde_entorno()
     if cfg is None:
         raise ErrorConfiguracion("Defina WEBEX_TOKEN en .env")
     cliente = ClienteWebex(cfg)
     yo = cliente.identidad()
-    print("Token válido: {} ({})".format(yo.get("displayName"), ", ".join(yo.get("emails", []))))
-    cliente.enviar("🔔 Prueba de integración NetDevOps v{} desde `python -m netdevops`".format(__version__))
-    print("Mensaje enviado al espacio '{}'".format(cfg.room_titulo))
+    print(f"Token válido: {yo.get('displayName')} ({', '.join(yo.get('emails', []))})")
+    cliente.enviar(f"🔔 Prueba de integración NetDevOps v{__version__} desde `python -m netdevops`")
+    print(f"Mensaje enviado al espacio '{cfg.room_titulo}'")
     return OK
 
 
@@ -125,10 +126,10 @@ def main(argv=None) -> int:
     try:
         return args.func(args)
     except (ErrorConfiguracion, ErrorEstado) as exc:
-        print("Configuración: {}".format(exc), file=sys.stderr)
+        print(f"Configuración: {exc}", file=sys.stderr)
     except (ErrorRestconf, ErrorNetconf, ErrorWebex) as exc:
         detalle = getattr(exc, "detalle", "")
-        print("Error: {}{}".format(exc, " ({})".format(detalle) if detalle else ""), file=sys.stderr)
+        print(f"Error: {exc}{(f' ({detalle})' if detalle else '')}", file=sys.stderr)
     except KeyboardInterrupt:
         print("Interrumpido", file=sys.stderr)
     return ERROR

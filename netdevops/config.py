@@ -23,7 +23,7 @@ def cargar_env(ruta: str = os.path.join(BASE_DIR, ".env")) -> None:
     if not os.path.isfile(ruta):
         return
     if stat.S_IMODE(os.stat(ruta).st_mode) & 0o077:
-        warnings.warn("{} es legible por otros usuarios; use chmod 600".format(ruta))
+        warnings.warn(f"{ruta} es legible por otros usuarios; use chmod 600")
     with open(ruta, encoding="utf-8") as archivo:
         for linea in archivo:
             linea = linea.strip()
@@ -66,7 +66,7 @@ def dispositivo_desde_entorno() -> Dispositivo:
     cargar_env()
     faltan = [v for v in ("IOSXE_HOST", "IOSXE_USER", "IOSXE_PASSWORD") if not os.getenv(v)]
     if faltan:
-        raise ErrorConfiguracion("Faltan variables de entorno: {} (ver .env.example)".format(", ".join(faltan)))
+        raise ErrorConfiguracion(f"Faltan variables de entorno: {', '.join(faltan)} (ver .env.example)")
     try:
         return Dispositivo(
             host=os.environ["IOSXE_HOST"],
@@ -79,7 +79,7 @@ def dispositivo_desde_entorno() -> Dispositivo:
             timeout=float(os.getenv("IOSXE_TIMEOUT", "15")),
         )
     except ValueError as exc:
-        raise ErrorConfiguracion("Valor numérico inválido en la configuración: {}".format(exc))
+        raise ErrorConfiguracion(f"Valor numérico inválido en la configuración: {exc}") from exc
 
 
 def webex_desde_entorno() -> Optional[Webex]:
