@@ -8,10 +8,64 @@ un diagnóstico de errores 4xx/5xx.
 
 Proyecto del curso **DevOps: Fundamentos** (IDAT).
 
+## NetDevOps (proyecto final · v3.0.0)
+
+La segunda parte del proyecto automatiza un equipo **IOS-XE real** (Catalyst 8000v
+Always-On de DevNet) y un laboratorio **Cisco Modeling Labs (CML/VIRL 2)**, con
+validación previa, pre-check / post-check, reportes y notificación a **Webex**,
+empaquetado en **Docker** y ejecutado por un pipeline **Jenkins**.
+
+```
+VM DEVASC ── Docker ──┬─ netdevops (Python) ── RESTCONF :443 / NETCONF :830 ──┐
+                      ├─ netdevops-ansible ── SSH (network_cli) ──────────────┼─► Cat8000v (DevNet)
+                      └─ Jenkins (JCasC) ── pipeline CI/CD                     └─► Lab CML r1/r2 (VPN)
+                                    └──────────► Webex API (bot NetDevOps IDAT)
+```
+
+| Componente | Archivo / comando |
+|---|---|
+| Estado deseado (fuente única) | `netdevops/estado_deseado.yaml` · `python -m netdevops validar-estado` |
+| RESTCONF (requests, validación JSON) | `python -m netdevops aplicar --metodo restconf` |
+| NETCONF (ncclient, lock, filtros XML) | `python -m netdevops aplicar --metodo netconf` |
+| Ansible (roles precheck/loopbacks/postcheck) | `scripts/ejecutar_contenedor.sh netdevops-ansible:dev playbooks/loopbacks.yml` |
+| Auditoría independiente | `python -m netdevops verificar --metodo ansible [--accion eliminar]` |
+| Reversión | `python -m netdevops eliminar --metodo restconf` · `-e loopbacks_accion=eliminar` |
+| Webex (bot, reintentos 429, adjunto HTML) | `python -m netdevops webex-prueba` |
+| CML con el SDK `virl2_client` | `python -m netdevops cml diagnostico\|crear\|estado\|exportar\|eliminar` |
+| Reportes JSON / MD / HTML | carpeta `reportes/` |
+
+**Docker:** `Dockerfile` multi-stage (`builder` → `test` → `runtime` → `ansible`), base
+`python:3.12-slim-bookworm`, usuario no-root `10001`, `.dockerignore`, `docker-compose.yml`
+con `read_only`, `cap_drop: ALL` y `no-new-privileges`.
+
+```bash
+docker build --target runtime -t netdevops:dev .
+docker build --target ansible -t netdevops-ansible:dev .
+```
+
+**Jenkins (configuración como código):** `jenkins/casc.yaml` crea el usuario, las credenciales
+`iosxe-sandbox` y `webex-bot-token` y el job `netdevops-pipeline`, sin asistente ni clics. Los
+secretos se montan como *docker secrets* generados desde `.env`:
+
+```bash
+scripts/jenkins_secretos.sh && docker compose up -d --build jenkins
+scripts/jenkins_ejecutar.sh restconf aplicar      # lanza el pipeline y muestra la consola
+```
+
+Etapas del `Jenkinsfile`: Checkout → Entorno Python → Calidad y seguridad en paralelo
+(flake8, pylint, bandit, pip-audit, safety, estado deseado y topología CML) → pytest (JUnit +
+cobertura) → construcción de imágenes → **Trivy** (HIGH/CRITICAL) → validación de playbooks →
+**despliegue verificado** con `withCredentials` → notificación Webex si falla.
+
+**Secretos:** nunca en Git ni en imágenes. Local: `.env` (600). Jenkins: Credentials (JCasC +
+`/run/secrets`). Routers de CML: solo el hash tipo 8 en la configuración inicial.
+
+
 ---
 
 ## Contenido
 
+- [NetDevOps (proyecto final · v3.0.0)](#netdevops-proyecto-final--v300)
 - [Requisitos](#requisitos)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Instalación](#instalación)
