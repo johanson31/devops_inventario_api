@@ -33,6 +33,7 @@ pipeline {
         IMAGEN         = 'netdevops'
         TAG            = "${env.BUILD_NUMBER}"
         TRIVY_IMAGE    = 'aquasec/trivy:0.58.1'    // versión fijada: no se usa :latest
+        TRIVY_DB       = 'ghcr.io/aquasecurity/trivy-db:2'   // repositorio oficial (el mirror por defecto es lento)
         WEBEX_ROOM_TITLE = 'NetDevOps - Inventario'
     }
 
@@ -105,7 +106,7 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
-                        ${TRIVY_IMAGE} image --no-progress --scanners vuln \
+                        ${TRIVY_IMAGE} image --no-progress --scanners vuln --db-repository ${TRIVY_DB} \
                         --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 ${IMAGEN}:${TAG}
                 '''
             }
