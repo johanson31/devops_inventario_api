@@ -72,7 +72,8 @@ COPY ansible/ ./ansible/
 ENV PATH=/opt/venv-ansible/bin:$PATH \
     ANSIBLE_COLLECTIONS_PATH=/opt/collections \
     ANSIBLE_CONFIG=/app/ansible/ansible.cfg \
-    ANSIBLE_LOCAL_TEMP=/tmp/ansible-local \
+    ANSIBLE_LOCAL_TEMP=/tmp/.ansible-local \
+    ANSIBLE_REMOTE_TEMP=/tmp/.ansible-remote \
     HOME=/tmp
 WORKDIR /app/ansible
 USER 10001:10001
