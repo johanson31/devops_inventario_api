@@ -14,7 +14,7 @@ import yaml
 from netdevops.config import ESTADO_DESEADO
 
 PATRON_LOOPBACK = re.compile(r"^Loopback(\d{1,10})$")
-METODOS = ("restconf", "netconf", "ansible")
+METODOS = ("restconf", "netconf", "ansible", "cml")
 
 
 class ErrorEstado(ValueError):

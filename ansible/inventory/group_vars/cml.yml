@@ -1,0 +1,5 @@
+ansible_connection: ansible.netcommon.network_cli
+ansible_network_os: cisco.ios.ios
+ansible_user: "{{ lookup('ansible.builtin.env', 'CML_NODE_USER') | default('netdevops', true) }}"
+ansible_password: "{{ lookup('ansible.builtin.env', 'CML_NODE_PASSWORD') }}"
+reportes_dir: "{{ lookup('ansible.builtin.env', 'NETDEVOPS_REPORTES') | default(playbook_dir ~ '/../../reportes', true) }}"

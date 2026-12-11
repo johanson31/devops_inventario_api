@@ -73,8 +73,11 @@ pipeline {
                     // Base pública de PyUp (no requiere cuenta); pip-audit usa la base OSV/PyPI
                     steps { sh '.venv/bin/safety check -r requirements.txt --full-report' }
                 }
-                stage('Estado deseado') {
-                    steps { sh '.venv/bin/python -m netdevops validar-estado' }
+                stage('Estado deseado y topología CML') {
+                    steps {
+                        sh '.venv/bin/python -m netdevops validar-estado'
+                        sh '.venv/bin/python -m netdevops cml validar'
+                    }
                 }
             }
         }
@@ -111,6 +114,7 @@ pipeline {
         stage('Validar playbooks') {
             steps {
                 sh 'docker run --rm ${IMAGEN}-ansible:${TAG} --syntax-check playbooks/loopbacks.yml'
+                sh 'docker run --rm ${IMAGEN}-ansible:${TAG} --syntax-check playbooks/cml_loopbacks.yml'
             }
         }
 

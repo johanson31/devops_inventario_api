@@ -1,0 +1,31 @@
+---
+# Automatización sobre el laboratorio CML (VIRL 2) creado con `python -m netdevops cml crear`.
+# Reutiliza los mismos roles que contra el Cat8000v: pre-check, cambio y post-check.
+# Uso:
+#   ansible-playbook playbooks/cml_loopbacks.yml
+#   ansible-playbook playbooks/cml_loopbacks.yml -e loopbacks_accion=eliminar
+- name: Loopbacks en los routers de CML con pre-check y post-check
+  hosts: cml
+  gather_facts: false
+  vars_files:
+    - ../../netdevops/estado_deseado.yaml
+  vars:
+    loopbacks_deseadas: "{{ loopbacks.cml | selectattr('nodo', 'equalto', inventory_hostname) | list }}"
+  roles:
+    - precheck
+    - loopbacks
+    - postcheck
+
+- name: Conectividad del enlace P2P r1-r2 definido en la topología
+  hosts: cml
+  gather_facts: false
+  tasks:
+    - name: Ping al vecino por el enlace P2P
+      cisco.ios.ios_ping:
+        dest: "{{ hostvars[p2p_par].p2p_ip }}"
+        count: 5
+      register: ping_p2p
+
+    - name: Resultado del ping
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> {{ p2p_par }} ({{ hostvars[p2p_par].p2p_ip }}): {{ ping_p2p.packet_loss }} de pérdida"

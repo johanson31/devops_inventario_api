@@ -7,6 +7,7 @@
   verificar --metodo ansible [--accion aplicar|eliminar]  auditoría sin cambios (post-check del playbook)
   webex-prueba                          valida el token y envía un mensaje de prueba
   notificar --mensaje TEXTO [--adjunto RUTA]  envía un aviso a Webex (usado por el pipeline)
+  cml diagnostico|crear|estado|exportar|eliminar  laboratorio CML (VIRL 2) con el SDK virl2_client
 
 Códigos de salida: 0 éxito · 1 verificación fallida · 2 error de configuración o conexión.
 """
@@ -14,7 +15,7 @@ import argparse
 import logging
 import sys
 
-from netdevops import __version__, auditoria, reportes
+from netdevops import __version__, auditoria, cml, reportes
 from netdevops.config import ErrorConfiguracion, dispositivo_desde_entorno, webex_desde_entorno
 from netdevops.modelo import ErrorEstado, cargar_estado
 from netdevops.netconf import ErrorNetconf
@@ -92,6 +93,43 @@ def cmd_notificar(args) -> int:
     return OK
 
 
+def cmd_cml(args) -> int:
+    topo = cml.cargar_topologia()
+    if args.accion == "validar":  # sin red: útil en CI
+        print(f"topologia_cml.yaml válido: lab {topo['lab']}, "
+              f"{', '.join(n['etiqueta'] + ' ' + n['ip_gestion'] for n in topo['nodos'])}")
+        return OK
+    cliente = cml.ClienteCml(cml.acceso_desde_entorno())
+    print(f"Controlador CML {cliente.acceso.url} (versión {cliente.version()})")
+    if args.accion == "diagnostico":
+        print(f"Imágenes de nodo: {', '.join(cliente.definiciones())}")
+        print(f"Conectores externos: {', '.join(cliente.conectores_externos()) or '(no informados)'}")
+        print(f"Router elegido para el lab: {cliente.elegir_router(topo)}")
+        return OK
+    if args.accion == "eliminar":
+        print("Lab eliminado" if cliente.eliminar(topo["lab"]) else "El lab no existe")
+        return OK
+    if args.accion == "crear":
+        lab, definicion, creado = cliente.crear(topo, cml.credenciales_nodos())
+        print(f"Lab {topo['lab']} ({lab.id}) {'creado' if creado else 'ya existía'} · routers {definicion}")
+        print("Encendiendo y esperando a que todos los nodos arranquen (puede tardar varios minutos)...")
+        cliente.iniciar(lab)
+    else:
+        lab = cliente.buscar_lab(topo["lab"])
+        if lab is None:
+            raise cml.ErrorCml(f"No existe el lab {topo['lab']}: ejecute 'cml crear'")
+    filas = cliente.resumen(lab, topo)
+    for f in filas:
+        print(f"  {f['nodo']:<12} {f['tipo']:<20} {f['estado']:<10} {f['ip_gestion']}")
+    if args.accion in ("crear", "exportar"):
+        ruta = cliente.exportar(lab)
+        print(f"Topología exportada: {ruta}")
+        if args.accion == "crear" and not args.sin_webex:
+            nodos = "\n".join(f"- `{f['nodo']}` {f['tipo']} · {f['estado']} · {f['ip_gestion']}" for f in filas)
+            _notificar(f"🧪 **Lab CML listo** · `{topo['lab']}` ({cliente.acceso.url})\n{nodos}", ruta)
+    return OK
+
+
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="netdevops", description="Automatización NetDevOps IOS-XE")
     p.add_argument("--version", action="version", version="%(prog)s " + __version__)
@@ -119,6 +157,10 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("--mensaje", required=True)
     s.add_argument("--adjunto")
     s.set_defaults(func=cmd_notificar)
+    s = sub.add_parser("cml", help="laboratorio CML (VIRL 2) con virl2_client")
+    s.add_argument("accion", choices=["validar", "diagnostico", "crear", "estado", "exportar", "eliminar"])
+    s.add_argument("--sin-webex", action="store_true")
+    s.set_defaults(func=cmd_cml)
     return p
 
 
@@ -130,7 +172,7 @@ def main(argv=None) -> int:
         return args.func(args)
     except (ErrorConfiguracion, ErrorEstado) as exc:
         print(f"Configuración: {exc}", file=sys.stderr)
-    except (ErrorRestconf, ErrorNetconf, ErrorWebex) as exc:
+    except (ErrorRestconf, ErrorNetconf, ErrorWebex, cml.ErrorCml) as exc:
         detalle = getattr(exc, "detalle", "")
         print(f"Error: {exc}{(f' ({detalle})' if detalle else '')}", file=sys.stderr)
     except KeyboardInterrupt:
