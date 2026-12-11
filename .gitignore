@@ -15,3 +15,12 @@ __pycache__/
 .idea/
 *.swp
 .DS_Store
+# --- NetDevOps ---
+.pytest_cache/
+.coverage
+coverage.xml
+junit*.xml
+trivy-*.json
+ansible/*.retry
+jenkins/secrets/
+.venv-safety/

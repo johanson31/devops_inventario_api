@@ -1,0 +1,33 @@
+# Topología de laboratorio en Cisco Modeling Labs (CML, sucesor de VIRL) definida como código.
+# La construye `python -m netdevops cml crear` con el SDK oficial virl2_client:
+#
+#   [conector externo] ── [sw-gestion] ──┬── r1 ──┐
+#      (bridge 10.10.20.0/24)             └── r2 ──┘  enlace P2P 172.16.12.0/30
+#
+# Las IP de gestión deben estar libres en la red de gestión del sandbox CML; el inventario
+# de Ansible (inventory/hosts.yml, grupo cml) usa las mismas (lo comprueba una prueba).
+# Las credenciales de los routers NO están aquí: llegan por CML_NODE_USER / CML_NODE_PASSWORD
+# y en la configuración inicial solo se escribe el hash (tipo 8, PBKDF2-SHA256).
+
+lab: "NetDevOps-IDAT"
+descripcion: "Proyecto final DevOps: Fundamentos (IDAT) - topología creada con virl2_client"
+
+# Imagen de router: se usa la primera que exista en el controlador CML.
+router_definiciones: [iol-xe, csr1000v, cat8000v, iosv]
+
+gestion:
+  conector: "System Bridge"   # modo del external_connector; "NAT" si el sandbox no ofrece bridge
+  gateway: 10.10.20.254
+  mascara: 255.255.255.0
+
+enlace_p2p: 172.16.12.0/30
+
+nodos:
+  - etiqueta: r1
+    ip_gestion: 10.10.20.171
+    x: -200
+    y: 200
+  - etiqueta: r2
+    ip_gestion: 10.10.20.172
+    x: 200
+    y: 200

@@ -1,0 +1,16 @@
+---
+# Uso:
+#   ansible-playbook playbooks/loopbacks.yml                          # aplicar
+#   ansible-playbook playbooks/loopbacks.yml -e loopbacks_accion=eliminar
+#   ansible-playbook playbooks/loopbacks.yml --check --diff           # simulación
+- name: Loopbacks con pre-check y post-check
+  hosts: iosxe
+  gather_facts: false
+  vars_files:
+    - ../../netdevops/estado_deseado.yaml
+  vars:
+    loopbacks_deseadas: "{{ loopbacks.ansible }}"
+  roles:
+    - precheck
+    - loopbacks
+    - postcheck

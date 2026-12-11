@@ -1,0 +1,8 @@
+# Herramientas de calidad y seguridad usadas por el pipeline (Jenkins)
+-r requirements.txt
+pytest>=7
+pytest-cov>=4
+flake8>=6
+pylint>=3,<4
+bandit>=1.7
+pip-audit>=2.6

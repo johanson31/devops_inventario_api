@@ -1,0 +1,24 @@
+---
+# PRE-CHECK: foto del estado antes de cambiar nada.
+- name: Recolectar hechos e interfaces (modelo de recursos)
+  cisco.ios.ios_facts:
+    gather_subset: min
+    gather_network_resources: [interfaces, l3_interfaces]
+
+- name: Guardar interfaces previas para el diff
+  ansible.builtin.set_fact:
+    pre_interfaces: "{{ ansible_network_resources.interfaces | map(attribute='name') | list }}"
+
+- name: Estado de interfaces antes del cambio
+  cisco.ios.ios_command:
+    commands: ["show ip interface brief"]
+  register: pre_show
+
+- name: Guardar evidencia del pre-check
+  ansible.builtin.copy:
+    content: |
+      PRE-CHECK {{ inventory_hostname }} ({{ ansible_net_hostname }}, IOS-XE {{ ansible_net_version }})
+      {{ pre_show.stdout[0] }}
+    dest: "{{ precheck_archivo }}"
+    mode: "0640"
+  delegate_to: localhost

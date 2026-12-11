@@ -1,0 +1,5 @@
+# Colecciones necesarias (se instalan en la imagen Docker: target "ansible")
+collections:
+  - name: cisco.ios
+  - name: ansible.netcommon
+  - name: ansible.utils

@@ -1,0 +1,54 @@
+# Jenkins Configuration as Code (JCasC): Jenkins queda listo sin asistente ni clics.
+# Los ${...} se resuelven desde /run/secrets/<nombre> (secrets de docker compose,
+# generados por scripts/jenkins_secretos.sh a partir de .env): ningún secreto en Git.
+jenkins:
+  systemMessage: "NetDevOps IDAT - Jenkins configurado como código (JCasC)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          name: "Administrador NetDevOps"
+          password: "${jenkins_admin_password}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true   # solo lectura sin login (Jenkins escucha solo en 127.0.0.1)
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "iosxe-sandbox"
+              description: "Cat8000v DevNet Always-On"
+              username: "${iosxe_user}"
+              password: "${iosxe_password}"
+          - string:
+              scope: GLOBAL
+              id: "webex-bot-token"
+              description: "Token del bot NetDevOps IDAT"
+              secret: "${webex_token}"
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+
+jobs:
+  - script: >
+      pipelineJob('netdevops-pipeline') {
+        description('Pipeline CI/CD NetDevOps: calidad, seguridad, pruebas, imágenes, Trivy y despliegue verificado')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/johanson31/devops_inventario_api.git') }
+                branch('*/feature/netdevops')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

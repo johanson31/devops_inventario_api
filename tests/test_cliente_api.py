@@ -29,7 +29,7 @@ class TestClienteAPI(unittest.TestCase):
                         "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"],
                        check=True, capture_output=True)
         cls.servidor = crear_servidor(0, cls.crt, cls.key, CLAVE, config.INVENTARIO_PRINCIPAL)
-        cls.url = "https://localhost:{}/api/v1".format(cls.servidor.server_address[1])
+        cls.url = f"https://localhost:{cls.servidor.server_address[1]}/api/v1"
         threading.Thread(target=cls.servidor.serve_forever, daemon=True).start()
 
     @classmethod

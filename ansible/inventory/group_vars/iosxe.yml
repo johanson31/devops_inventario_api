@@ -1,0 +1,6 @@
+ansible_connection: ansible.netcommon.network_cli
+ansible_network_os: cisco.ios.ios
+ansible_user: "{{ lookup('ansible.builtin.env', 'IOSXE_USER') }}"
+ansible_password: "{{ lookup('ansible.builtin.env', 'IOSXE_PASSWORD') }}"
+ansible_port: "{{ lookup('ansible.builtin.env', 'IOSXE_SSH_PORT') | default('22', true) }}"
+reportes_dir: "{{ lookup('ansible.builtin.env', 'NETDEVOPS_REPORTES') | default(playbook_dir ~ '/../../reportes', true) }}"

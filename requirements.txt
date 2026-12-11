@@ -1,3 +1,6 @@
-# Versiones mínimas probadas (incluidas en la VM DEVASC, Python 3.8)
-requests>=2.22
-PyYAML>=5.3
+# Dependencias de ejecución (compatibles con Python 3.8 de la VM DEVASC y 3.12 del contenedor)
+requests>=2.22,<3
+PyYAML>=5.3,<7
+ncclient>=0.6.13,<0.8
+defusedxml>=0.7,<1
+virl2-client>=2.6,<3   # SDK oficial de Cisco Modeling Labs (en Python 3.8 se resuelve a 2.7.x)

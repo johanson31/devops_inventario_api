@@ -1,0 +1,41 @@
+# Estado deseado de la red (fuente única de verdad).
+# Lo leen por igual Ansible (vars_files), RESTCONF y NETCONF, así los tres
+# métodos aplican exactamente la misma configuración.
+#
+# Se usan Loopback 3101-3199 (prefijo de la cuenta johanson31) para no chocar
+# con otros usuarios del sandbox Always-On, que es compartido.
+
+etiqueta: "NetDevOps-IDAT"
+
+loopbacks:
+  restconf:
+    - nombre: Loopback3101
+      ip: 10.31.1.1
+      mascara: 255.255.255.255
+      descripcion: "NetDevOps-IDAT - creado por RESTCONF"
+  netconf:
+    - nombre: Loopback3102
+      ip: 10.31.2.1
+      mascara: 255.255.255.255
+      descripcion: "NetDevOps-IDAT - creado por NETCONF"
+  ansible:
+    - nombre: Loopback3103
+      ip: 10.31.3.1
+      mascara: 255.255.255.255
+      descripcion: "NetDevOps-IDAT - creado por Ansible"
+    - nombre: Loopback3104
+      ip: 10.31.4.1
+      mascara: 255.255.255.255
+      descripcion: "NetDevOps-IDAT - creado por Ansible"
+  # Routers del lab CML (topologia_cml.yaml); "nodo" indica en cuál se configura cada una.
+  cml:
+    - nombre: Loopback3201
+      ip: 10.32.1.1
+      mascara: 255.255.255.255
+      descripcion: "NetDevOps-IDAT - Ansible en CML r1"
+      nodo: r1
+    - nombre: Loopback3202
+      ip: 10.32.2.1
+      mascara: 255.255.255.255
+      descripcion: "NetDevOps-IDAT - Ansible en CML r2"
+      nodo: r2

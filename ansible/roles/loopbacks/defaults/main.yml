@@ -1,0 +1,3 @@
+# Se sobrescriben desde el playbook con loopbacks.ansible de estado_deseado.yaml
+loopbacks_deseadas: []
+loopbacks_accion: aplicar   # aplicar | eliminar

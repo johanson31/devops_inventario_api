@@ -1,0 +1,23 @@
+# Nada de secretos ni artefactos dentro del contexto de build
+.git
+.env
+.env.*
+!.env.example
+certs/
+logs/
+reportes/
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+coverage.xml
+junit*.xml
+trivy-*.json
+*.docx
+*.pdf
+legacy/
+jenkins/
+Dockerfile
+docker-compose.yml
+Jenkinsfile

@@ -1,0 +1,48 @@
+---
+# POST-CHECK: comprobar que el equipo quedó como se pidió.
+- name: Recolectar interfaces después del cambio
+  cisco.ios.ios_facts:
+    gather_subset: min
+    gather_network_resources: [interfaces, l3_interfaces]
+
+- name: Calcular diferencias pre/post
+  ansible.builtin.set_fact:
+    post_interfaces: "{{ ansible_network_resources.interfaces | map(attribute='name') | list }}"
+    l3_post: "{{ ansible_network_resources.l3_interfaces }}"
+
+- name: Verificar que cada loopback existe con su IP
+  ansible.builtin.assert:
+    that:
+      - item.nombre in post_interfaces
+      - (l3_post | selectattr('name', 'equalto', item.nombre) | map(attribute='ipv4') | first
+         | default([]) | map(attribute='address') | list)
+        is contains(item.ip ~ '/' ~ ((item.ip ~ '/' ~ item.mascara) | ansible.utils.ipaddr('prefix')))
+    success_msg: "{{ item.nombre }} OK ({{ item.ip }})"
+    fail_msg: "{{ item.nombre }} no quedó configurada como se esperaba"
+  loop: "{{ loopbacks_deseadas }}"
+  loop_control: {label: "{{ item.nombre }}"}
+  when: loopbacks_accion == 'aplicar'
+
+- name: Verificar que las loopbacks ya no existen
+  ansible.builtin.assert:
+    that: item.nombre not in post_interfaces
+    fail_msg: "{{ item.nombre }} sigue presente"
+  loop: "{{ loopbacks_deseadas }}"
+  loop_control: {label: "{{ item.nombre }}"}
+  when: loopbacks_accion == 'eliminar'
+
+- name: Estado de interfaces después del cambio
+  cisco.ios.ios_command:
+    commands: ["show ip interface brief"]
+  register: post_show
+
+- name: Guardar evidencia del post-check y el diff
+  ansible.builtin.copy:
+    content: |
+      POST-CHECK {{ inventory_hostname }} ({{ ansible_net_hostname }})
+      Agregadas : {{ post_interfaces | difference(pre_interfaces) | join(', ') | default('ninguna', true) }}
+      Eliminadas: {{ pre_interfaces | difference(post_interfaces) | join(', ') | default('ninguna', true) }}
+      {{ post_show.stdout[0] }}
+    dest: "{{ postcheck_archivo }}"
+    mode: "0640"
+  delegate_to: localhost

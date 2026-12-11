@@ -1,0 +1,1 @@
+precheck_archivo: "{{ reportes_dir }}/ansible_precheck_{{ inventory_hostname }}.txt"
