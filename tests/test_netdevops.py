@@ -61,6 +61,8 @@ def test_estado_deseado_del_repo_es_valido():
     ({"nombre": "Loopback1", "ip": "10.0.0.300", "mascara": "255.255.255.255"}, "IP inválida"),
     ({"nombre": "Loopback1", "ip": "10.0.0.1", "mascara": "255.0.255.0"}, "máscara"),
     ({"nombre": "Loopback1", "ip": "224.0.0.1", "mascara": "255.255.255.255"}, "no utilizable"),
+    ({"nombre": "Loopback1", "ip": "10.0.0.1", "mascara": "255.255.255.255",
+      "descripcion": "A | B"}, "no compatibles con la CLI"),
 ])
 def test_validacion_rechaza_datos_invalidos(dato, error):
     assert any(error in e for e in validar(dato))

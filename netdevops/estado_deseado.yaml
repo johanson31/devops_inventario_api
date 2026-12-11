@@ -12,18 +12,18 @@ loopbacks:
     - nombre: Loopback3101
       ip: 10.31.1.1
       mascara: 255.255.255.255
-      descripcion: "NetDevOps-IDAT | creado por RESTCONF"
+      descripcion: "NetDevOps-IDAT - creado por RESTCONF"
   netconf:
     - nombre: Loopback3102
       ip: 10.31.2.1
       mascara: 255.255.255.255
-      descripcion: "NetDevOps-IDAT | creado por NETCONF"
+      descripcion: "NetDevOps-IDAT - creado por NETCONF"
   ansible:
     - nombre: Loopback3103
       ip: 10.31.3.1
       mascara: 255.255.255.255
-      descripcion: "NetDevOps-IDAT | creado por Ansible"
+      descripcion: "NetDevOps-IDAT - creado por Ansible"
     - nombre: Loopback3104
       ip: 10.31.4.1
       mascara: 255.255.255.255
-      descripcion: "NetDevOps-IDAT | creado por Ansible"
+      descripcion: "NetDevOps-IDAT - creado por Ansible"

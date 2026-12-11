@@ -57,8 +57,15 @@ def validar(datos: Dict) -> List[str]:
         ipaddress.IPv4Network("0.0.0.0/{}".format(datos.get("mascara", "")))
     except ValueError:
         errores.append("{}: máscara inválida '{}'".format(nombre, datos.get("mascara")))
-    if len(str(datos.get("descripcion", ""))) > 200:
+    descripcion = str(datos.get("descripcion", ""))
+    if len(descripcion) > 200:
         errores.append("{}: descripción mayor a 200 caracteres".format(nombre))
+    # IOS-XE: "|" y "?" son especiales en la CLI y, tras un cambio por CLI (Ansible),
+    # la resincronización CLI -> YANG descarta la descripción (verificado en el Cat8kv).
+    prohibidos = sorted(set(descripcion) & set("|?"))
+    if prohibidos:
+        errores.append("{}: descripción con caracteres no compatibles con la CLI: {}".format(
+            nombre, " ".join(prohibidos)))
     return errores
 
 
