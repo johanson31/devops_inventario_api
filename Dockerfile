@@ -19,7 +19,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # corrección disponible, p. ej. util-linux CVE-2026-53613)
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && pip install --upgrade "setuptools>=78.1.1"   # CVE-2025-47273 en el setuptools de la imagen base
 
 # ---------------------------------------------------------------- builder
 FROM base AS builder
@@ -31,7 +32,7 @@ RUN python -m venv /opt/venv \
  && /opt/venv/bin/pip install --upgrade pip setuptools wheel \
  && /opt/venv/bin/pip install -r /build/requirements.txt
 RUN python -m venv /opt/venv-ansible \
- && /opt/venv-ansible/bin/pip install --upgrade pip \
+ && /opt/venv-ansible/bin/pip install --upgrade pip setuptools wheel \
  && /opt/venv-ansible/bin/pip install -r /build/requirements.txt -r /build/requirements-ansible.txt
 COPY ansible/requirements.yml /build/
 RUN /opt/venv-ansible/bin/ansible-galaxy collection install -r /build/requirements.yml \
